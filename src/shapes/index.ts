@@ -9,7 +9,7 @@ export function drawDot(
   y: number,
   size: number,
   type: DotType,
-  color: string
+  color: string | CanvasGradient
 ): void {
   ctx.fillStyle = color;
 

@@ -1,3 +1,5 @@
+import { QRCode } from './core/qr-code';
+
 export { QRCode } from './core/qr-code';
 export { SVGRenderer } from './renderers/svg-renderer';
 export { CanvasRenderer } from './renderers/canvas-renderer';
@@ -37,6 +39,9 @@ export type {
 /**
  * Convenience function to create a QR code
  */
-export function createQRCode(options: import('./types').QRCodeOptions, extensionOptions?: import('./types').ExtensionOptions): import('./core/qr-code').QRCode {
-  return new (require('./core/qr-code').QRCode)(options, extensionOptions);
+export function createQRCode(
+  options: import('./types').QRCodeOptions,
+  extensionOptions?: import('./types').ExtensionOptions,
+): QRCode {
+  return new QRCode(options, extensionOptions);
 }

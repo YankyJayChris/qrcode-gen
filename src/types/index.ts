@@ -91,6 +91,7 @@ export interface BorderOptions {
   thickness?: number;
   round?: number;
   gradient?: GradientOptions;
+  dasharray?: string;
 }
 
 /**
@@ -110,6 +111,7 @@ export interface ExtensionOptions {
   thickness?: number;
   color?: string;
   gradient?: GradientOptions;
+  dasharray?: string;
   decorations?: {
     top?: DecorationElement;
     bottom?: DecorationElement;
@@ -177,7 +179,9 @@ export interface RenderContext {
 
 /**
  * Base renderer interface
+ * Returns string for SVG, HTMLCanvasElement (browser) or Canvas (node-canvas) for canvas,
+ * Blob (browser) or Buffer (Node.js) for image formats
  */
 export interface IRenderer {
-  render(matrix: boolean[][], options: QRCodeOptions, extensionOptions?: ExtensionOptions): Promise<string | HTMLCanvasElement | Blob>;
+  render(matrix: boolean[][], options: QRCodeOptions, extensionOptions?: ExtensionOptions): Promise<string | HTMLCanvasElement | Blob | Buffer>;
 }

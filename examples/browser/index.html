@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>qrcode-gen Demo</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f0f2f5; padding: 20px; }
+  h1 { text-align: center; margin-bottom: 24px; color: #1a1a2e; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; max-width: 1100px; margin: 0 auto; }
+  @media (max-width: 780px) { .grid { grid-template-columns: 1fr; } }
+  .panel { background: white; border-radius: 12px; padding: 22px; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+  .panel h2 { margin-bottom: 14px; font-size: 17px; color: #16213e; }
+  .fg { margin-bottom: 12px; }
+  label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 3px; color: #555; }
+  input[type=text], input[type=number], select {
+    width: 100%; padding: 7px 9px; border: 1px solid #d0d5dd;
+    border-radius: 6px; font-size: 13px;
+  }
+  input[type=color] { width: 100%; height: 34px; padding: 2px; border: 1px solid #d0d5dd; border-radius: 6px; cursor: pointer; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  summary { cursor: pointer; font-weight: 600; font-size: 13px; padding: 6px 0; }
+  details { margin-top: 10px; }
+  details[open] summary { color: #4a6cf7; }
+  .btn {
+    width: 100%; margin-top: 14px; padding: 10px;
+    background: #4a6cf7; color: white; border: none;
+    border-radius: 6px; font-size: 15px; font-weight: 600; cursor: pointer;
+  }
+  .btn:hover { background: #3a5ce6; }
+  .tabs { display: flex; border: 1px solid #d0d5dd; border-radius: 6px; overflow: hidden; margin-bottom: 12px; }
+  .tab { flex: 1; padding: 7px; text-align: center; cursor: pointer; font-size: 13px; font-weight: 500; background: #f8f9fa; border: none; }
+  .tab.active { background: #4a6cf7; color: white; }
+  .tab + .tab { border-left: 1px solid #d0d5dd; }
+  #output { display: flex; justify-content: center; min-height: 200px; align-items: center; }
+  #output svg, #output canvas { max-width: 100%; border-radius: 8px; }
+  .code { background: #1e1e2e; color: #cdd6f4; padding: 12px; border-radius: 8px;
+          font-size: 11px; font-family: monospace; overflow-x: auto; max-height: 180px;
+          overflow-y: auto; margin-top: 12px; white-space: pre-wrap; word-break: break-all; }
+  .inline-check { display: flex; align-items: center; gap: 6px; font-size: 12px; }
+  .inline-check input { width: auto; }
+</style>
+</head>
+<body>
+<h1>qrcode-gen Demo</h1>
+<div class="grid">
+
+  <!-- Options panel -->
+  <div class="panel">
+    <h2>Options</h2>
+
+    <div class="fg">
+      <label>Data</label>
+      <input id="data" type="text" value="https://example.com"/>
+    </div>
+
+    <div class="row2">
+      <div class="fg"><label>Width</label><input id="width" type="number" value="350" min="100" max="800"/></div>
+      <div class="fg"><label>Margin</label><input id="margin" type="number" value="30" min="0" max="150"/></div>
+    </div>
+
+    <div class="row2">
+      <div class="fg">
+        <label>Shape</label>
+        <select id="shape">
+          <option value="square">Square</option>
+          <option value="circle" selected>Circle</option>
+          <option value="rounded">Rounded</option>
+        </select>
+      </div>
+      <div class="fg">
+        <label>Dot Type</label>
+        <select id="dotType">
+          <option value="dots" selected>Dots</option>
+          <option value="square">Square</option>
+          <option value="rounded">Rounded</option>
+          <option value="extra-rounded">Extra Rounded</option>
+          <option value="classy">Classy</option>
+          <option value="classy-rounded">Classy Rounded</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="row2">
+      <div class="fg"><label>Dot Color</label><input id="dotColor" type="color" value="#000000"/></div>
+      <div class="fg">
+        <label>Background</label>
+        <div style="display:flex;gap:6px;align-items:center">
+          <input id="bgColor" type="color" value="#D5B882" style="flex:1"/>
+          <label class="inline-check"><input id="transparentBg" type="checkbox"/> Transparent</label>
+        </div>
+      </div>
+    </div>
+
+    <div class="row2">
+      <div class="fg">
+        <label>Corner Square Type</label>
+        <select id="cornerType">
+          <option value="dot">Dot</option>
+          <option value="square">Square</option>
+          <option value="rounded" selected>Rounded</option>
+          <option value="extra-rounded">Extra Rounded</option>
+        </select>
+      </div>
+      <div class="fg"><label>Corner Color</label><input id="cornerColor" type="color" value="#000000"/></div>
+    </div>
+
+    <!-- Extension options -->
+    <details>
+      <summary>▸ Extension Options</summary>
+      <div style="margin-top:10px">
+
+        <div class="row2">
+          <div class="fg"><label>Border Thickness</label><input id="extThickness" type="number" value="13" min="0" max="120"/></div>
+          <div class="fg"><label>Border Color</label><input id="extColor" type="color" value="#000000"/></div>
+        </div>
+
+        <div class="row3">
+          <div class="fg"><label>Inner Border</label><input id="extInner" type="number" value="0" min="0" max="40"/></div>
+          <div class="fg"><label>Outer Border</label><input id="extOuter" type="number" value="0" min="0" max="40"/></div>
+          <div class="fg"><label>Round (0–1)</label><input id="extRound" type="number" value="1" min="0" max="1" step="0.1"/></div>
+        </div>
+
+        <div class="fg"><label>Top Decoration</label><input id="topText" type="text" value="SCAN ME" placeholder="e.g. SCAN ME"/></div>
+        <div class="fg"><label>Top Style</label><input id="topStyle" type="text" value="font: bold 22px sans-serif; fill: #D5B882;"/></div>
+        <div class="fg"><label>Bottom Decoration</label><input id="bottomText" type="text" value="FOLLOW US" placeholder="e.g. FOLLOW US"/></div>
+        <div class="fg"><label>Bottom Style</label><input id="bottomStyle" type="text" value="font: bold 22px sans-serif; fill: #D5B882;"/></div>
+
+        <!-- Image overlay -->
+        <div class="fg"><label>Center Image URL / data-URI</label><input id="imageUrl" type="text" value="" placeholder="https://... or data:image/..."/></div>
+        <div class="row2">
+          <div class="fg"><label>Image Size (0–1)</label><input id="imageSize" type="number" value="0.3" min="0.05" max="0.9" step="0.05"/></div>
+          <div class="fg"><label>Image Margin</label><input id="imageMargin" type="number" value="5" min="0" max="30"/></div>
+        </div>
+
+      </div>
+    </details>
+
+    <button class="btn" id="generateBtn">Generate QR Code</button>
+  </div>
+
+  <!-- Output panel -->
+  <div class="panel">
+    <h2>Output</h2>
+    <div class="tabs">
+      <button class="tab active" data-tab="svg">SVG</button>
+      <button class="tab" data-tab="canvas">Canvas</button>
+    </div>
+    <div id="output">
+      <p style="color:#888;font-size:13px">Click "Generate QR Code"</p>
+    </div>
+    <div class="code" id="codeDisplay">// QR code will appear above</div>
+  </div>
+
+</div>
+
+<script type="module">
+import { QRCode } from '../../dist/index.mjs';
+
+const $  = id => document.getElementById(id);
+const output      = $('output');
+const codeDisplay = $('codeDisplay');
+let activeTab = 'svg';
+
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    activeTab = tab.dataset.tab;
+    generate();
+  });
+});
+
+function buildOptions() {
+  const w   = parseInt($('width').value)   || 350;
+  const ext = parseInt($('extThickness').value) || 0;
+  const inn = parseInt($('extInner').value) || 0;
+  const out = parseInt($('extOuter').value) || 0;
+  const top    = $('topText').value.trim();
+  const bottom = $('bottomText').value.trim();
+  const imgUrl = $('imageUrl').value.trim();
+
+  const qrOptions = {
+    data:   $('data').value || 'https://example.com',
+    width:  w,
+    height: w,
+    margin: parseInt($('margin').value) || 0,
+    shape:  $('shape').value,
+    type:   activeTab,
+    dotsOptions: {
+      type:  $('dotType').value,
+      color: $('dotColor').value,
+    },
+    backgroundOptions: {
+      color: $('transparentBg').checked ? 'transparent' : $('bgColor').value,
+      round: $('shape').value === 'circle' ? 1 : $('shape').value === 'rounded' ? 0.1 : 0,
+    },
+    cornersSquareOptions: {
+      type:  $('cornerType').value,
+      color: $('cornerColor').value,
+    },
+    cornersDotOptions: {
+      type:  ['dot','rounded'].includes($('cornerType').value) ? $('cornerType').value : 'dot',
+      color: $('cornerColor').value,
+    },
+  };
+
+  if (imgUrl) {
+    qrOptions.image = imgUrl;
+    qrOptions.imageOptions = {
+      imageSize: parseFloat($('imageSize').value) || 0.3,
+      margin:    parseInt($('imageMargin').value)  || 0,
+      hideBackgroundDots: true,
+    };
+  }
+
+  const hasExt = ext > 0 || inn > 0 || out > 0 || top || bottom;
+  let extOptions = undefined;
+  if (hasExt) {
+    extOptions = {
+      thickness: ext || undefined,
+      color:     $('extColor').value,
+      round:     parseFloat($('extRound').value) || 0,
+    };
+    if (inn > 0) extOptions.borderInner = { thickness: inn, color: $('extColor').value };
+    if (out > 0) extOptions.borderOuter = { thickness: out, color: $('extColor').value };
+    if (top || bottom) {
+      extOptions.decorations = {};
+      if (top)    extOptions.decorations.top    = { type: 'text', value: top,    style: $('topStyle').value };
+      if (bottom) extOptions.decorations.bottom = { type: 'text', value: bottom, style: $('bottomStyle').value };
+    }
+  }
+
+  return { qrOptions, extOptions };
+}
+
+async function generate() {
+  const { qrOptions, extOptions } = buildOptions();
+  output.innerHTML = '<p style="color:#aaa;font-size:13px">Generating…</p>';
+
+  try {
+    const qr = new QRCode(qrOptions, extOptions);
+
+    if (activeTab === 'svg') {
+      const svgStr = await qr.getSVG();
+      output.innerHTML = svgStr;
+      const el = output.querySelector('svg');
+      if (el) { el.style.maxWidth = '100%'; el.style.height = 'auto'; }
+      codeDisplay.textContent =
+        `// SVG — data: ${qrOptions.data}\n` +
+        JSON.stringify({ ...qrOptions, ...extOptions ? { extensionOptions: extOptions } : {} }, null, 2);
+    } else {
+      const canvas = await qr.getCanvas();
+      output.innerHTML = '';
+      canvas.style.maxWidth = '100%';
+      output.appendChild(canvas);
+      codeDisplay.textContent =
+        `// Canvas — data: ${qrOptions.data}\n` +
+        JSON.stringify(qrOptions, null, 2);
+    }
+  } catch (err) {
+    output.innerHTML = `<p style="color:red;font-size:13px">Error: ${err.message}</p>`;
+    codeDisplay.textContent = `// Error: ${err.message}\n${err.stack}`;
+    console.error(err);
+  }
+}
+
+$('generateBtn').addEventListener('click', generate);
+generate();
+</script>
+</body>
+</html>
