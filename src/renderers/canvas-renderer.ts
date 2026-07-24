@@ -108,14 +108,10 @@ export class CanvasRenderer implements IRenderer {
     const cx  = width / 2, cy = height / 2;
     const dim = Math.min(width, height);
 
-    const CIRCLE_GAP  = shape === 'circle' ? 10 : 0;
-    const CIRCLE_RING = shape === 'circle' ? 5  : 0;
-
-    const borderInset = extThickness;
-    const qrSize      = dim - 2 * (borderInset + margin + CIRCLE_GAP + CIRCLE_RING);
-    const moduleSize  = qrSize / n;
-    const qrX         = (width - qrSize) / 2;
-    const qrY         = (height - qrSize) / 2;
+    const qrSize     = dim - 2 * margin;
+    const moduleSize = qrSize / n;
+    const qrX        = (width - qrSize) / 2;
+    const qrY        = (height - qrSize) / 2;
 
     const rawBg    = backgroundOptions.color;
     const skipBg   = rawBg === 'transparent';
@@ -152,33 +148,6 @@ export class CanvasRenderer implements IRenderer {
       }
     }
 
-    // ── decorative dots in circle gap ────────────────────────────────────────
-    if (shape === 'circle') {
-      const ringMs   = moduleSize;
-      const ringHalf = ringMs / 2;
-      const cirR     = bgRx;
-      const qrPad    = qrX - CIRCLE_RING;
-      const qrPad2   = qrY - CIRCLE_RING;
-      const qrEnd    = qrX + qrSize + CIRCLE_RING;
-      const qrEnd2   = qrY + qrSize + CIRCLE_RING;
-      const startX   = qrX % moduleSize;
-      const startY   = qrY % moduleSize;
-
-      const decorFill = backgroundOptions.gradient
-        ? makeGradient(ctx, backgroundOptions.gradient, cx, cy, dim)
-        : bgColor;
-
-      for (let py = startY; py < height; py += moduleSize) {
-        for (let px = startX; px < width; px += moduleSize) {
-          const pcx2 = px + ringHalf, pcy2 = py + ringHalf;
-          const ddx = pcx2 - cx, ddy = pcy2 - cy;
-          if (ddx * ddx + ddy * ddy > (cirR - ringHalf) * (cirR - ringHalf)) continue;
-          if (pcx2 >= qrPad && pcx2 <= qrEnd && pcy2 >= qrPad2 && pcy2 <= qrEnd2) continue;
-          drawDot(ctx, px, py, ringMs, dotType as any, decorFill as any);
-        }
-      }
-    }
-
     // ── data dots ────────────────────────────────────────────────────────────
     const dotFill = dotsOptions.gradient
       ? makeGradient(ctx, dotsOptions.gradient, cx, cy, dim)
@@ -205,7 +174,7 @@ export class CanvasRenderer implements IRenderer {
       const iR = 2.5 * moduleSize;
       const dR = 1.5 * moduleSize;
 
-      // outer donut — uses csColor
+      // outer donut
       ctx.fillStyle = cornersSquareOptions.gradient
         ? makeGradient(ctx, cornersSquareOptions.gradient, cx, cy, dim)
         : csColor;
@@ -228,7 +197,7 @@ export class CanvasRenderer implements IRenderer {
       }
       ctx.fill('evenodd');
 
-      // inner dot — uses cdColor
+      // inner dot
       ctx.fillStyle = cornersDotOptions.gradient
         ? makeGradient(ctx, cornersDotOptions.gradient, cx, cy, dim)
         : cdColor;

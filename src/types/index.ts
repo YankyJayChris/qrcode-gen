@@ -35,6 +35,7 @@ export interface DotsOptions {
   type?: DotType;
   color?: string;
   gradient?: GradientOptions;
+  scale?: number; // 0.1–1.0, controls dot size relative to module cell (default 0.85)
 }
 
 /**

@@ -12,7 +12,7 @@ async function main() {
     dotsOptions: { type: 'rounded', color: '#c0392b' },
     backgroundOptions: { color: '#f5f5f5' },
   });
-  fs.writeFileSync('canvas-demo.svg', await qrSvg.getSVG());
+  fs.writeFileSync('genrated/canvas-demo.svg', await qrSvg.getSVG());
   console.log('Created canvas-demo.svg');
 
   // Canvas/PNG output in Node.js — requires 'canvas' package
@@ -32,12 +32,12 @@ async function main() {
 
     // PNG via getRawData
     const pngBuffer = await qrPng.getRawData('png');
-    fs.writeFileSync('canvas-demo.png', pngBuffer);
+    fs.writeFileSync('genrated/canvas-demo.png', pngBuffer);
     console.log('Created canvas-demo.png');
 
     // Blob via getBlob
     const blob = await qrPng.getBlob();
-    fs.writeFileSync('canvas-demo-blob.png', Buffer.from(blob));
+    fs.writeFileSync('genrated/canvas-demo-blob.png', Buffer.from(blob));
     console.log('Created canvas-demo-blob.png');
 
     // Canvas element (node-canvas Canvas)
@@ -47,7 +47,7 @@ async function main() {
 
     // JPEG output
     const jpegBuffer = await qrPng.getRawData('jpeg');
-    fs.writeFileSync('canvas-demo.jpeg', jpegBuffer);
+    fs.writeFileSync('genrated/canvas-demo.jpeg', jpegBuffer);
     console.log('Created canvas-demo.jpeg');
 
   } catch (err) {

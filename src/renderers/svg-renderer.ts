@@ -88,24 +88,28 @@ function finderInnerDot(fcx: number, fcy: number, ms: number, type: CornerDotTyp
 }
 
 // ─── single data dot SVG element ─────────────────────────────────────────────
-function dotSVG(px: number, py: number, ms: number, type: string): string {
-  const pcx = fmt(px + ms / 2);
-  const pcy = fmt(py + ms / 2);
-  const r   = fmt(ms / 2);
+function dotSVG(px: number, py: number, ms: number, type: string, scale = 0.85): string {
+  const ds  = ms * scale;               // actual drawn size
+  const off = (ms - ds) / 2;           // centre offset
+  const dpx = px + off;
+  const dpy = py + off;
+  const pcx = fmt(dpx + ds / 2);
+  const pcy = fmt(dpy + ds / 2);
+  const r   = fmt(ds / 2);
   const t   = `rotate(0,${pcx},${pcy})`;
   switch (type) {
     case 'square':
-      return `<rect x="${fmt(px)}" y="${fmt(py)}" width="${fmt(ms)}" height="${fmt(ms)}" transform="${t}"/>`;
+      return `<rect x="${fmt(dpx)}" y="${fmt(dpy)}" width="${fmt(ds)}" height="${fmt(ds)}" transform="${t}"/>`;
     case 'rounded':
-      return `<rect x="${fmt(px)}" y="${fmt(py)}" width="${fmt(ms)}" height="${fmt(ms)}" rx="${fmt(r * 0.4)}" transform="${t}"/>`;
+      return `<rect x="${fmt(dpx)}" y="${fmt(dpy)}" width="${fmt(ds)}" height="${fmt(ds)}" rx="${fmt(r * 0.4)}" transform="${t}"/>`;
     case 'extra-rounded':
       return `<circle cx="${pcx}" cy="${pcy}" r="${r}" transform="${t}"/>`;
     case 'classy': {
-      const d = `M ${fmt(px)} ${pcy} A ${r} ${r} 0 0 1 ${fmt(px + ms)} ${pcy} L ${fmt(px + ms)} ${fmt(py + ms)} L ${fmt(px)} ${fmt(py + ms)} Z`;
+      const d = `M ${fmt(dpx)} ${pcy} A ${r} ${r} 0 0 1 ${fmt(dpx + ds)} ${pcy} L ${fmt(dpx + ds)} ${fmt(dpy + ds)} L ${fmt(dpx)} ${fmt(dpy + ds)} Z`;
       return `<path d="${d}" transform="${t}"/>`;
     }
     case 'classy-rounded': {
-      const d = `M ${fmt(px)} ${pcy} A ${r} ${r} 0 0 1 ${fmt(px + ms)} ${pcy} Q ${fmt(px + ms)} ${fmt(py + ms)} ${pcx} ${fmt(py + ms)} Q ${fmt(px)} ${fmt(py + ms)} ${fmt(px)} ${pcy} Z`;
+      const d = `M ${fmt(dpx)} ${pcy} A ${r} ${r} 0 0 1 ${fmt(dpx + ds)} ${pcy} Q ${fmt(dpx + ds)} ${fmt(dpy + ds)} ${pcx} ${fmt(dpy + ds)} Q ${fmt(dpx)} ${fmt(dpy + ds)} ${fmt(dpx)} ${pcy} Z`;
       return `<path d="${d}" transform="${t}"/>`;
     }
     default: // dots
@@ -149,11 +153,11 @@ export class SVGRenderer implements IRenderer {
     // For circle/rounded shapes the QR is inset by bgBorder+bgGap (20px) to
     // leave room for a bg-colored border and decorative random dots outside it.
 
-    const bgBorder = shape !== 'square' ? 10 : 0;
-    const bgGap    = shape !== 'square' ? 10 : 0;
+    const bgBorder = shape !== 'square' ? 5 : 0;
+    const bgGap    = shape !== 'square' ? 5 : 0;
 
     const borderInset = extThickness;
-    const qrSize      = dim - 2 * (borderInset + margin + bgBorder + bgGap);
+    const qrSize      = dim - 2 * (borderInset + margin + bgBorder + bgGap + 14);
     const moduleSize  = qrSize / n;
     const qrX         = (width  - qrSize) / 2;
     const qrY         = (height - qrSize) / 2;
@@ -194,11 +198,13 @@ export class SVGRenderer implements IRenderer {
     // 2. Dot clip-path — data modules + finder patterns
     const clipParts: string[] = [];
 
+    const dotScale = dotsOptions.scale ?? 0.85;
+
     for (let row = 0; row < n; row++) {
       for (let col = 0; col < n; col++) {
         if (!matrix[row][col]) continue;
         if (isInFinder(col, row, n)) continue;
-        clipParts.push(dotSVG(fmt(qrX + col * moduleSize), fmt(qrY + row * moduleSize), moduleSize, dotType));
+        clipParts.push(dotSVG(fmt(qrX + col * moduleSize), fmt(qrY + row * moduleSize), moduleSize, dotType, dotScale));
       }
     }
 
@@ -226,7 +232,7 @@ export class SVGRenderer implements IRenderer {
     if (shape !== 'square') {
       const decorParts: string[] = [];
 
-      const safeZone = Math.max(bgBorder, 2 * moduleSize);
+      const safeZone = Math.max(bgBorder, 0.5 * moduleSize);
       const leftEdge   = qrX - safeZone;
       const rightEdge  = qrX + qrSize + safeZone;
       const topEdge    = qrY - safeZone;
@@ -248,8 +254,8 @@ export class SVGRenderer implements IRenderer {
           if (px + moduleSize > leftEdge && px < rightEdge &&
               py + moduleSize > topEdge && py < bottomEdge) continue;
 
-          const hash = Math.abs(px * 73856093 + py * 19349663) % 1000;
-          if (hash > 500) continue;
+          const hash = Math.abs(px * 73856093 + py * 193490009) % 1000;
+          if (hash > 350) continue;
 
           decorParts.push(dotSVG(fmt(px), fmt(py), moduleSize, dotType));
         }

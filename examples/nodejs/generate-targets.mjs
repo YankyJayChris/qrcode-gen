@@ -59,7 +59,7 @@ async function main() {
   );
 
   const svg1 = await qr1.getSVG();
-  fs.writeFileSync('qr-border-plugin-1.svg', svg1);
+  fs.writeFileSync('genrated/qr-border-plugin-1.svg', svg1);
   console.log('Created qr-border-plugin-1.svg  (' + svg1.length + ' bytes)');
 
   // ── QR 2: Dark blue / gradient style ──
@@ -122,7 +122,7 @@ async function main() {
   );
 
   const svg2 = await qr2.getSVG();
-  fs.writeFileSync('qr-border-plugin-2.svg', svg2);
+  fs.writeFileSync('genrated/qr-border-plugin-2.svg', svg2);
   console.log('Created qr-border-plugin-2.svg  (' + svg2.length + ' bytes)');
 }
 
