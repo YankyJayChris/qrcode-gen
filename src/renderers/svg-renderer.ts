@@ -146,16 +146,14 @@ export class SVGRenderer implements IRenderer {
     const dim = Math.min(width, height);
 
     // ── Layout ───────────────────────────────────────────────────────────────
-    // Border grows OUTWARD — the QR sits fully inside the border's inner edge.
-    // qrSize = available area minus (border inset) minus (margin quiet zone)
-    // The decorative gap (circle shape only): 10px shrink + 5px bg-colour border
-    // adds visual separation between QR edge and the rounded background circle.
+    // For circle/rounded shapes the QR is inset by bgBorder+bgGap (20px) to
+    // leave room for a bg-colored border and decorative random dots outside it.
 
-    const CIRCLE_GAP   = shape === 'circle' ? 10 : 0; // extra inset for circle shape
-    const CIRCLE_RING  = shape === 'circle' ? 5  : 0; // bg-coloured ring width
+    const bgBorder = shape !== 'square' ? 10 : 0;
+    const bgGap    = shape !== 'square' ? 10 : 0;
 
     const borderInset = extThickness;
-    const qrSize      = dim - 2 * (borderInset + margin + CIRCLE_GAP + CIRCLE_RING);
+    const qrSize      = dim - 2 * (borderInset + margin + bgBorder + bgGap);
     const moduleSize  = qrSize / n;
     const qrX         = (width  - qrSize) / 2;
     const qrY         = (height - qrSize) / 2;
@@ -222,42 +220,38 @@ export class SVGRenderer implements IRenderer {
 
     svg += `<clipPath id="clip-path-dot-color">${clipParts.join('')}</clipPath>`;
 
-    // 2d. Circle-shape decorative dots clip-path (only for circle shape)
-    // These are dots/squares of the background colour that fill the area
-    // between the QR edge and the background circle — making the circle look
-    // naturally "full" with dots, identical to the reference image.
-    if (shape === 'circle') {
-      const ringMs   = moduleSize; // same module size as QR dots
-      const ringHalf = ringMs / 2;
-      const cirR     = bgRx;       // background circle radius
+    // 2d. Decorative background dots (circle/rounded shapes only)
+    // Random dots matching dotType are placed behind the QR, outside the
+    // QR+bgBorder zone, clipped to the background shape.
+    if (shape !== 'square') {
       const decorParts: string[] = [];
 
-      // Grid over the full canvas at same module pitch
-      // Include only cells that are:
-      //   - INSIDE the background circle
-      //   - OUTSIDE the QR data area (including the CIRCLE_RING gap)
-      const qrPad  = qrX - CIRCLE_RING; // padded QR exclusion zone
-      const qrPad2 = qrY - CIRCLE_RING;
-      const qrEnd  = qrX + qrSize + CIRCLE_RING;
-      const qrEnd2 = qrY + qrSize + CIRCLE_RING;
+      const safeZone = Math.max(bgBorder, 2 * moduleSize);
+      const leftEdge   = qrX - safeZone;
+      const rightEdge  = qrX + qrSize + safeZone;
+      const topEdge    = qrY - safeZone;
+      const bottomEdge = qrY + qrSize + safeZone;
 
-      // Start grid from top-left, aligned to QR grid
       const startX = qrX % moduleSize;
       const startY = qrY % moduleSize;
 
       for (let py = startY; py < height; py += moduleSize) {
         for (let px = startX; px < width; px += moduleSize) {
-          const pcx = px + ringHalf;
-          const pcy = py + ringHalf;
+          const pcx = px + moduleSize / 2;
+          const pcy = py + moduleSize / 2;
 
-          // Must be inside background circle
-          const dx = pcx - cx, dy = pcy - cy;
-          if (dx * dx + dy * dy > (cirR - ringHalf) * (cirR - ringHalf)) continue;
+          if (shape === 'circle') {
+            const dx = pcx - cx, dy = pcy - cy;
+            if (dx * dx + dy * dy > (bgRx - moduleSize / 2) * (bgRx - moduleSize / 2)) continue;
+          }
 
-          // Must be outside QR+gap area
-          if (pcx >= qrPad && pcx <= qrEnd && pcy >= qrPad2 && pcy <= qrEnd2) continue;
+          if (px + moduleSize > leftEdge && px < rightEdge &&
+              py + moduleSize > topEdge && py < bottomEdge) continue;
 
-          decorParts.push(dotSVG(fmt(px), fmt(py), ringMs, dotType));
+          const hash = Math.abs(px * 73856093 + py * 19349663) % 1000;
+          if (hash > 500) continue;
+
+          decorParts.push(dotSVG(fmt(px), fmt(py), moduleSize, dotType));
         }
       }
 
@@ -270,23 +264,34 @@ export class SVGRenderer implements IRenderer {
     if (dotGrad) svg += buildGradientDef('dot-color', dotGrad, width, height);
     if (bgGrad)  svg += buildGradientDef('bg-color',  bgGrad,  width, height);
 
-    // 4. Text arc paths
+    // 4. Text paths — follow shape (arc for circle, straight for square/rounded)
     if (ext?.decorations?.top || ext?.decorations?.bottom) {
-      const textR = extThickness > 0
-        ? fmt(cx - extThickness / 2)
-        : fmt(cx - (margin > 0 ? margin / 2 : dim * 0.08));
-      const left = fmt(cx - textR);
-      const arcD =
-        `\n      M${left},${cy}` +
-        `\n      a${textR},${textR} 0 0 1 ${textR},-${textR}` +
-        `\n      h0` +
-        `\n      a${textR},${textR} 0 0 1 ${textR},${textR}` +
-        `\n    `;
-      if (ext.decorations?.top) {
-        svg += `<path id="top-text-path" transform="" d="${arcD}"/>`;
-      }
-      if (ext.decorations?.bottom) {
-        svg += `<path id="bottom-text-path" transform="scale(1 -1) translate(0 -${height}) " d="${arcD}"/>`;
+      const hasBorder = extThickness > 0;
+      const rawOff    = hasBorder ? extThickness / 2 : (margin > 0 ? margin / 2 : dim * 0.08);
+      const off       = fmt(rawOff);
+
+      if (shape === 'circle') {
+        const textR = fmt(cx - rawOff);
+        const arcD =
+          `\n      M${off},${cy}` +
+          `\n      a${textR},${textR} 0 0 1 ${textR},-${textR}` +
+          `\n      h0` +
+          `\n      a${textR},${textR} 0 0 1 ${textR},${textR}` +
+          `\n    `;
+        if (ext.decorations?.top) {
+          svg += `<path id="top-text-path" transform="" d="${arcD}"/>`;
+        }
+        if (ext.decorations?.bottom) {
+          svg += `<path id="bottom-text-path" transform="scale(1 -1) translate(0 -${height}) " d="${arcD}"/>`;
+        }
+      } else {
+        const lineLen = fmt(width - 2 * rawOff);
+        if (ext.decorations?.top) {
+          svg += `<path id="top-text-path" d="M${off},${off}h${lineLen}"/>`;
+        }
+        if (ext.decorations?.bottom) {
+          svg += `<path id="bottom-text-path" d="M${off},${fmt(height - rawOff)}h${lineLen}"/>`;
+        }
       }
     }
 
@@ -299,9 +304,10 @@ export class SVGRenderer implements IRenderer {
       svg += `<rect x="0" y="0" width="${width}" height="${height}"${clip} fill="${fill}"/>`;
     }
 
-    // ── Decorative dots in circle gap (background colour, circle shape only) ──
-    if (shape === 'circle') {
-      svg += `<rect x="0" y="0" width="${width}" height="${height}" clip-path="url('#clip-path-decor')" fill="${bgGrad ? `url('#bg-color')` : bgColor}"/>`;
+    // ── Decorative background dots (circle/rounded shapes only) ──────────────
+    if (shape !== 'square') {
+      const bgClip = needsBgClip ? ` clip-path="url('#clip-path-background-color')"` : '';
+      svg += `<g${bgClip}><rect x="0" y="0" width="${width}" height="${height}" clip-path="url('#clip-path-decor')" fill="${dotGrad ? `url('#dot-color')` : dotColor}"/></g>`;
     }
 
     // ── Dots fill (clipped to all dark modules) ───────────────────────────────
@@ -310,8 +316,11 @@ export class SVGRenderer implements IRenderer {
 
     // ── Centre image ──────────────────────────────────────────────────────────
     if (image) {
-      const imgFrac   = (imageOptions.imageSize ?? 0) <= 0 ? 0.3 : (imageOptions.imageSize as number);
-      const imgSizePx = imgFrac <= 1 ? fmt(imgFrac * qrSize) : imgFrac;
+      const maxImgFrac = 0.2;
+      const imgRaw     = (imageOptions.imageSize ?? 0) <= 0 ? maxImgFrac : (imageOptions.imageSize as number);
+      const imgSizePx  = imgRaw <= 1
+        ? fmt(Math.min(imgRaw, maxImgFrac) * qrSize)
+        : fmt(Math.min(imgRaw, maxImgFrac * qrSize));
       const imgX      = fmt(cx - imgSizePx / 2);
       const imgY      = fmt(cy - imgSizePx / 2);
       const imgMarg   = imageOptions.margin ?? 0;
