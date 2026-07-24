@@ -1,0 +1,8 @@
+src/
+tsconfig.json
+tsup.config.ts
+.vscode/
+.idea/
+coverage/
+*.test.ts
+*.spec.ts
