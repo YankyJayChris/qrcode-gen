@@ -139,15 +139,12 @@
     </details>
 
     <button class="btn" id="generateBtn">Generate QR Code</button>
+    <button class="btn" id="downloadBtn" style="margin-top:8px;background:#16a34a;">Download SVG</button>
   </div>
 
   <!-- Output panel -->
   <div class="panel">
     <h2>Output</h2>
-    <div class="tabs">
-      <button class="tab active" data-tab="svg">SVG</button>
-      <button class="tab" data-tab="canvas">Canvas</button>
-    </div>
     <div id="output">
       <p style="color:#888;font-size:13px">Click "Generate QR Code"</p>
     </div>
@@ -162,16 +159,6 @@ import { QRCode } from '../../dist/index.mjs';
 const $  = id => document.getElementById(id);
 const output      = $('output');
 const codeDisplay = $('codeDisplay');
-let activeTab = 'svg';
-
-document.querySelectorAll('.tab').forEach(tab => {
-  tab.addEventListener('click', () => {
-    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-    tab.classList.add('active');
-    activeTab = tab.dataset.tab;
-    generate();
-  });
-});
 
 function buildOptions() {
   const w   = parseInt($('width').value)   || 350;
@@ -188,7 +175,6 @@ function buildOptions() {
     height: w,
     margin: parseInt($('margin').value) || 0,
     shape:  $('shape').value,
-    type:   activeTab,
     dotsOptions: {
       type:  $('dotType').value,
       color: $('dotColor').value,
@@ -242,24 +228,13 @@ async function generate() {
 
   try {
     const qr = new QRCode(qrOptions, extOptions);
-
-    if (activeTab === 'svg') {
-      const svgStr = await qr.getSVG();
-      output.innerHTML = svgStr;
-      const el = output.querySelector('svg');
-      if (el) { el.style.maxWidth = '100%'; el.style.height = 'auto'; }
-      codeDisplay.textContent =
-        `// SVG — data: ${qrOptions.data}\n` +
-        JSON.stringify({ ...qrOptions, ...extOptions ? { extensionOptions: extOptions } : {} }, null, 2);
-    } else {
-      const canvas = await qr.getCanvas();
-      output.innerHTML = '';
-      canvas.style.maxWidth = '100%';
-      output.appendChild(canvas);
-      codeDisplay.textContent =
-        `// Canvas — data: ${qrOptions.data}\n` +
-        JSON.stringify(qrOptions, null, 2);
-    }
+    const svgStr = await qr.getSVG();
+    output.innerHTML = svgStr;
+    const el = output.querySelector('svg');
+    if (el) { el.style.maxWidth = '100%'; el.style.height = 'auto'; }
+    codeDisplay.textContent =
+      `// SVG — data: ${qrOptions.data}\n` +
+      JSON.stringify({ ...qrOptions, ...extOptions ? { extensionOptions: extOptions } : {} }, null, 2);
   } catch (err) {
     output.innerHTML = `<p style="color:red;font-size:13px">Error: ${err.message}</p>`;
     codeDisplay.textContent = `// Error: ${err.message}\n${err.stack}`;
@@ -268,6 +243,11 @@ async function generate() {
 }
 
 $('generateBtn').addEventListener('click', generate);
+$('downloadBtn').addEventListener('click', async () => {
+  const { qrOptions, extOptions } = buildOptions();
+  const qr = new QRCode(qrOptions, extOptions);
+  await qr.download({ name: 'qr-code', extension: 'svg' });
+});
 generate();
 </script>
 </body>

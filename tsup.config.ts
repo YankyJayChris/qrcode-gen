@@ -9,7 +9,7 @@ export default defineConfig({
   clean: true,
   target: 'es2020',
   platform: 'browser',   // treat as browser target so qrcode's browser field is used
-  external: ['canvas'],  // only canvas stays external (Node.js optional dep)
+  external: ['canvas', 'https', 'http'],  // Node optional deps stay external
   noExternal: ['qrcode'], // bundle qrcode into the output
   esbuildOptions(options) {
     // qrcode uses process/Buffer — provide minimal shims

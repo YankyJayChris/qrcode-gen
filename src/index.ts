@@ -1,9 +1,9 @@
-import { QRCode } from './core/qr-code';
+export { QRCode, svgToCanvas } from './core/qr-code';
+export type { ExtensionFn } from './core/qr-code';
 
-export { QRCode } from './core/qr-code';
 export { SVGRenderer } from './renderers/svg-renderer';
-export { CanvasRenderer } from './renderers/canvas-renderer';
 export { generateQRMatrix } from './utils/qr-matrix';
+
 export {
   drawDot,
   drawCornerSquare,
@@ -24,6 +24,7 @@ export type {
   BorderOptions,
   DecorationElement,
   GradientOptions,
+  DownloadOptions,
   DotType,
   CornerSquareType,
   CornerDotType,
@@ -37,11 +38,6 @@ export type {
 } from './types';
 
 /**
- * Convenience function to create a QR code
+ * Convenience factory — same as `new QRCode(options, extensionOptions)`
  */
-export function createQRCode(
-  options: import('./types').QRCodeOptions,
-  extensionOptions?: import('./types').ExtensionOptions,
-): QRCode {
-  return new QRCode(options, extensionOptions);
-}
+export { QRCode as createQRCode } from './core/qr-code';
